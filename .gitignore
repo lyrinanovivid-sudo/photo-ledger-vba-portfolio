@@ -1,0 +1,9 @@
+import/
+__pycache__/
+*.pyc
+*.xlsm
+*.xlsx
+*.jpg
+*.jpeg
+*.png
+*.bmp
