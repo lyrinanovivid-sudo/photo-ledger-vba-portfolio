@@ -86,24 +86,31 @@ Private Sub StyleNearFarTemplate(ByVal w As Worksheet)
     w.Columns("H:K").ColumnWidth = 9
     w.Columns("L").ColumnWidth = 2.5
     w.Rows("1:58").RowHeight = 12
-    w.Rows(1).RowHeight = 22
+    w.Rows(1).RowHeight = 24
+    w.Rows("56:58").RowHeight = 6
 
     With w.Range("A1:L1")
         .Interior.Color = navy
         .Font.Color = vbWhite
-        .Font.Size = 13
+        .Font.Size = 14
         .Font.Bold = True
         .HorizontalAlignment = xlCenter
     End With
 
     For k = 0 To 2
         y = 18 * k
+        w.Rows(y + 2).RowHeight = 8
+        w.Rows(y + 6).RowHeight = 8
+        w.Rows(y + 7).RowHeight = 14
+        w.Rows((y + 8) & ":" & (y + 19)).RowHeight = 13.5
         For j = 3 To 5
+            w.Rows(y + j).RowHeight = 16
             Set r = w.Range(w.Cells(y + j, 2), w.Cells(y + j, 4))
             With r
                 .Interior.Color = pale
                 .HorizontalAlignment = xlCenter
                 .Font.Bold = True
+                .Font.Size = 10
                 .BorderAround Weight:=xlThin, Color:=edge
             End With
             Set r = w.Range(w.Cells(y + j, 5), w.Cells(y + j, 11))
@@ -112,6 +119,7 @@ Private Sub StyleNearFarTemplate(ByVal w As Worksheet)
                 .IndentLevel = 1
                 .NumberFormat = "@"
                 .Font.Bold = (j = 3)
+                .Font.Size = 10
                 .BorderAround Weight:=xlThin, Color:=edge
             End With
         Next j
@@ -133,6 +141,7 @@ Private Sub StyleNearFarTemplate(ByVal w As Worksheet)
         .Orientation = xlPortrait
         .PrintGridlines = False
         .CenterHorizontally = True
+        .CenterVertically = True
         .LeftMargin = Application.CentimetersToPoints(1.2)
         .RightMargin = Application.CentimetersToPoints(1.2)
         .TopMargin = Application.CentimetersToPoints(1)
@@ -148,6 +157,7 @@ Private Sub StylePhotoCaption(ByVal r As Range, ByVal navy As Long)
         .Interior.Color = navy
         .Font.Color = vbWhite
         .Font.Bold = True
+        .Font.Size = 10
         .HorizontalAlignment = xlCenterAcrossSelection
     End With
 End Sub
