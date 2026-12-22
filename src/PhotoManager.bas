@@ -576,6 +576,7 @@ Public Sub PM_Build()
     Dim page As Long, y As Long, unused As Long, c As Long, id As String, path As String
     Dim start As Double, elapsed As Double, oldAlerts As Boolean, oldScreen As Boolean, calc As XlCalculation
     Dim log As Worksheet, lr As Long, pointID As String
+    Dim isPublicDemo As Boolean, templateRow As Long
     oldAlerts = Application.DisplayAlerts: oldScreen = Application.ScreenUpdating: calc = Application.Calculation
     On Error GoTo Failed
     Set w = ThisWorkbook.Worksheets(EDITOR)
@@ -599,9 +600,15 @@ Public Sub PM_Build()
     If t.UsedRange.row + t.UsedRange.rows.count - 1 > 58 Then
         t.rows("59:" & t.UsedRange.row + t.UsedRange.rows.count - 1).Delete
     End If
+    isPublicDemo = (CStr(ThisWorkbook.Worksheets("写真").Range("A1").Value) = "架空の写真台帳")
     t.Range("A1:L58").Copy
     For page = 2 To (n + 2) \ 3
         t.rows("1:58").Copy Destination:=t.rows((page - 1) * 58 + 1)
+        If isPublicDemo Then
+            For templateRow = 1 To 58
+                t.Rows((page - 1) * 58 + templateRow).RowHeight = t.Rows(templateRow).RowHeight
+            Next templateRow
+        End If
     Next
     Application.CutCopyMode = False
     k = 0
@@ -637,15 +644,19 @@ Public Sub PM_Build()
         t.Cells(page * 58 + 1, 1).NumberFormat = "@"
         t.Cells(page * 58 + 1, 1) = JobTitle()
     Next
-    t.ResetAllPageBreaks
-    For page = 1 To (n - 1) \ 3
-        t.HPageBreaks.Add Before:=t.Cells(page * 58 + 1, 1)
-    Next
-    With t.PageSetup
-        .PrintArea = "$A$1:$L$" & ((n + 2) \ 3) * 58
-        .PrintTitleRows = "": .PrintTitleColumns = ""
-        .Zoom = False: .FitToPagesWide = 1: .FitToPagesTall = False
-    End With
+    If isPublicDemo Then
+        ConfigureDemoPrintLayout t, (n + 2) \ 3
+    Else
+        t.ResetAllPageBreaks
+        For page = 1 To (n - 1) \ 3
+            t.HPageBreaks.Add Before:=t.Cells(page * 58 + 1, 1)
+        Next
+        With t.PageSetup
+            .PrintArea = "$A$1:$L$" & ((n + 2) \ 3) * 58
+            .PrintTitleRows = "": .PrintTitleColumns = ""
+            .Zoom = False: .FitToPagesWide = 1: .FitToPagesTall = False
+        End With
+    End If
     Button t, "選択点の近遠入替", "PM_Swap", 14, 2
     t.Range("N5") = "写真をクリック、または点名セルを選んで入替。"
     t.Range("N6") = "入力変更後は写真割当から再作成してください。"
@@ -733,4 +744,44 @@ Private Sub PlaceExisting(ByVal s As Shape, ByVal box As Range)
     s.width = s.width * ratio
     s.Left = box.Left + (box.width - s.width) / 2
     s.Top = box.Top + (box.Height - s.Height) / 2
+End Sub
+
+
+' A4 portrait, one 58-row block per page. Numeric Zoom preserves manual page
+' breaks and is calculated from both dimensions (points), not a fixed percent.
+' Used only with the public demo template; other templates retain their settings.
+Private Sub ConfigureDemoPrintLayout(ByVal w As Worksheet, ByVal pageCount As Long)
+    Const PAGE_ROWS As Long = 58
+    Dim page As Long, h As Double, tallest As Double
+    Dim availableW As Double, availableH As Double, scale As Double
+    Dim zoomPercent As Long
+    For page = 0 To pageCount - 1
+        h = w.Range(w.Cells(page * PAGE_ROWS + 1, 1), w.Cells((page + 1) * PAGE_ROWS, 12)).Height
+        If h > tallest Then tallest = h
+    Next page
+    With w.PageSetup
+        .PrintArea = "$A$1:$L$" & pageCount * PAGE_ROWS
+        .PrintTitleRows = "": .PrintTitleColumns = ""
+        .PaperSize = xlPaperA4
+        .Orientation = xlPortrait
+        .PrintGridlines = False
+        .CenterHorizontally = True
+        .CenterVertically = True
+        .LeftMargin = Application.CentimetersToPoints(1)
+        .RightMargin = Application.CentimetersToPoints(1)
+        .TopMargin = Application.CentimetersToPoints(1)
+        .BottomMargin = Application.CentimetersToPoints(1)
+        .HeaderMargin = Application.CentimetersToPoints(0.5)
+        .FooterMargin = Application.CentimetersToPoints(0.5)
+        ' Extra 10pt allowance for printer and rounding differences.
+        availableW = Application.CentimetersToPoints(21) - .LeftMargin - .RightMargin - 10
+        availableH = Application.CentimetersToPoints(29.7) - .TopMargin - .BottomMargin - 10
+        scale = Application.Min(availableW / w.Range("A1:L58").Width, availableH / tallest)
+        zoomPercent = CLng(Int(scale * 100))
+        .Zoom = Application.Max(10, Application.Min(400, zoomPercent))
+    End With
+    w.ResetAllPageBreaks
+    For page = 1 To pageCount - 1
+        w.HPageBreaks.Add Before:=w.Cells(page * PAGE_ROWS + 1, 1)
+    Next page
 End Sub
