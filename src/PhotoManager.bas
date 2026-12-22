@@ -753,7 +753,7 @@ End Sub
 Private Sub ConfigureDemoPrintLayout(ByVal w As Worksheet, ByVal pageCount As Long)
     Const PAGE_ROWS As Long = 58
     Dim page As Long, h As Double, tallest As Double
-    Dim availableW As Double, availableH As Double, scale As Double
+    Dim availableW As Double, availableH As Double, printScale As Double
     Dim zoomPercent As Long
     For page = 0 To pageCount - 1
         h = w.Range(w.Cells(page * PAGE_ROWS + 1, 1), w.Cells((page + 1) * PAGE_ROWS, 12)).Height
@@ -776,8 +776,8 @@ Private Sub ConfigureDemoPrintLayout(ByVal w As Worksheet, ByVal pageCount As Lo
         ' Extra 10pt allowance for printer and rounding differences.
         availableW = Application.CentimetersToPoints(21) - .LeftMargin - .RightMargin - 10
         availableH = Application.CentimetersToPoints(29.7) - .TopMargin - .BottomMargin - 10
-        scale = Application.Min(availableW / w.Range("A1:L58").Width, availableH / tallest)
-        zoomPercent = CLng(Int(scale * 100))
+        printScale = Application.Min(availableW / w.Range("A1:L58").Width, availableH / tallest)
+        zoomPercent = CLng(Int(printScale * 100))
         .Zoom = Application.Max(10, Application.Min(400, zoomPercent))
     End With
     w.ResetAllPageBreaks
